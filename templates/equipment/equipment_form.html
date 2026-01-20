@@ -1,0 +1,261 @@
+{% extends "base.html" %}
+{% load static %}
+{% load bootstrap5 %}
+
+{% block title %}{{ title|default:"Оборудование" }} - Цифровая платформа{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-10">
+            <div class="card shadow-sm">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0">
+                        <i class="fas fa-industry me-2"></i>{{ title }}
+                    </h4>
+                </div>
+                <div class="card-body">
+                    <form method="post" novalidate>
+                        {% csrf_token %}
+                        
+                        {% if form.non_field_errors %}
+                        <div class="alert alert-danger">
+                            {% for error in form.non_field_errors %}
+                            {{ error }}
+                            {% endfor %}
+                        </div>
+                        {% endif %}
+                        
+                        <!-- Основная информация -->
+                        <div class="row mb-4">
+                            <div class="col-md-8">
+                                <div class="mb-3">
+                                    <label for="{{ form.name.id_for_label }}" class="form-label">
+                                        Название оборудования *
+                                    </label>
+                                    {{ form.name }}
+                                    {% if form.name.errors %}
+                                    <div class="text-danger small mt-1">
+                                        {% for error in form.name.errors %}
+                                        {{ error }}
+                                        {% endfor %}
+                                    </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="mb-3">
+                                    <label for="{{ form.equipment_type.id_for_label }}" class="form-label">
+                                        Тип оборудования *
+                                    </label>
+                                    {{ form.equipment_type }}
+                                    {% if form.equipment_type.errors %}
+                                    <div class="text-danger small mt-1">
+                                        {% for error in form.equipment_type.errors %}
+                                        {{ error }}
+                                        {% endfor %}
+                                    </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Номера и идентификация -->
+                        <div class="row mb-4">
+                            <div class="col-md-4">
+                                <div class="mb-3">
+                                    <label for="{{ form.inventory_number.id_for_label }}" class="form-label">
+                                        Инвентарный номер
+                                    </label>
+                                    {{ form.inventory_number }}
+                                    <div class="form-text">Уникальный номер по инвентаризации</div>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="mb-3">
+                                    <label for="{{ form.serial_number.id_for_label }}" class="form-label">
+                                        Серийный номер
+                                    </label>
+                                    {{ form.serial_number }}
+                                    <div class="form-text">Заводской серийный номер</div>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="mb-3">
+                                    <label for="{{ form.status.id_for_label }}" class="form-label">
+                                        Статус *
+                                    </label>
+                                    {{ form.status }}
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Производитель и модель -->
+                        <div class="row mb-4">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="{{ form.manufacturer.id_for_label }}" class="form-label">
+                                        Производитель
+                                    </label>
+                                    {{ form.manufacturer }}
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="{{ form.model.id_for_label }}" class="form-label">
+                                        Модель
+                                    </label>
+                                    {{ form.model }}
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Расположение -->
+                        <div class="card mb-4">
+                            <div class="card-header bg-light">
+                                <h5 class="mb-0">
+                                    <i class="fas fa-map-marker-alt me-2"></i>Расположение
+                                </h5>
+                            </div>
+                            <div class="card-body">
+                                <div class="row">
+                                    <div class="col-md-3">
+                                        <div class="mb-3">
+                                            <label for="{{ form.bay.id_for_label }}" class="form-label">
+                                                КРУ
+                                            </label>
+                                            {{ form.bay }}
+                                            <div class="form-text">Номер КРУ (например, 10, 15)</div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="mb-3">
+                                            <label for="{{ form.cell.id_for_label }}" class="form-label">
+                                                Ячейка
+                                            </label>
+                                            {{ form.cell }}
+                                            <div class="form-text">Номер ячейки</div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="mb-3">
+                                            <label for="{{ form.position.id_for_label }}" class="form-label">
+                                                Позиция
+                                            </label>
+                                            {{ form.position }}
+                                            <div class="form-text">Позиция в ячейке</div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="mb-3">
+                                            <label for="{{ form.installation_date.id_for_label }}" class="form-label">
+                                                Дата установки
+                                            </label>
+                                            {{ form.installation_date }}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Дополнительная информация -->
+                        <div class="row mb-4">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="{{ form.backup_equipment.id_for_label }}" class="form-label">
+                                        Резервное оборудование
+                                    </label>
+                                    {{ form.backup_equipment }}
+                                    <div class="form-text">Выберите оборудование для резервирования</div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="{{ form.next_maintenance.id_for_label }}" class="form-label">
+                                        Следующее ТО
+                                    </label>
+                                    {{ form.next_maintenance }}
+                                    <div class="form-text">Планируемая дата следующего ТО</div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Описание -->
+                        <div class="mb-4">
+                            <label for="{{ form.description.id_for_label }}" class="form-label">
+                                Описание
+                            </label>
+                            {{ form.description }}
+                            <div class="form-text">Дополнительная информация об оборудовании</div>
+                        </div>
+                        
+                        <!-- Кнопки -->
+                        <div class="d-flex justify-content-between mt-4">
+                            <a href="{% url 'equipment:list' %}" class="btn btn-outline-secondary">
+                                <i class="fas fa-arrow-left me-2"></i>Отмена
+                            </a>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-save me-2"></i>Сохранить
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .form-label.required:after {
+        content: " *";
+        color: #dc3545;
+    }
+    .card-header.bg-light {
+        background-color: #f8f9fa !important;
+    }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Автоматический расчет даты следующего ТО
+    const installationDate = document.getElementById('id_installation_date');
+    const nextMaintenance = document.getElementById('id_next_maintenance');
+    
+    if (installationDate && nextMaintenance) {
+        installationDate.addEventListener('change', function() {
+            if (this.value && !nextMaintenance.value) {
+                // Добавляем 1 год к дате установки
+                const date = new Date(this.value);
+                date.setFullYear(date.getFullYear() + 1);
+                nextMaintenance.value = date.toISOString().split('T')[0];
+            }
+        });
+    }
+    
+    // Валидация формы
+    const form = document.querySelector('form');
+    form.addEventListener('submit', function(e) {
+        const requiredFields = form.querySelectorAll('[required]');
+        let isValid = true;
+        
+        requiredFields.forEach(field => {
+            if (!field.value.trim()) {
+                isValid = false;
+                field.classList.add('is-invalid');
+            } else {
+                field.classList.remove('is-invalid');
+            }
+        });
+        
+        if (!isValid) {
+            e.preventDefault();
+            alert('Пожалуйста, заполните все обязательные поля (отмеченные *)');
+        }
+    });
+});
+</script>
+{% endblock %}

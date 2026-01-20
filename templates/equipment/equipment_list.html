@@ -1,0 +1,402 @@
+{% extends "base.html" %}
+{% load static %}
+{% load humanize %}
+{% load bootstrap5 %}
+
+{% block title %}Оборудование - Цифровая платформа{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <!-- Заголовок и кнопки -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <h1 class="h2 mb-0">
+                    <i class="fas fa-industry me-2"></i>Оборудование
+                </h1>
+                <div>
+                    <a href="{% url 'equipment:create' %}" class="btn btn-primary">
+                        <i class="fas fa-plus me-2"></i>Добавить оборудование
+                    </a>
+                    <button class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#filterModal">
+                        <i class="fas fa-filter me-2"></i>Фильтры
+                    </button>
+                </div>
+            </div>
+            <nav aria-label="breadcrumb" class="mt-2">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{% url 'dashboard' %}">Главная</a></li>
+                    <li class="breadcrumb-item active">Оборудование</li>
+                </ol>
+            </nav>
+        </div>
+    </div>
+
+    <!-- Статистика -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-3">
+                            <div class="d-flex align-items-center">
+                                <div class="me-3">
+                                    <span class="display-6 text-primary">
+                                        <i class="fas fa-microchip"></i>
+                                    </span>
+                                </div>
+                                <div>
+                                    <h6 class="mb-1">Всего единиц</h6>
+                                    <h3 class="mb-0">{{ total_count|intcomma }}</h3>
+                                </div>
+                            </div>
+                        </div>
+                        {% for status_code, status_data in status_stats.items %}
+                        <div class="col-md-2">
+                            <div class="d-flex align-items-center">
+                                <div class="me-3">
+                                    <span class="display-6 text-{{ status_data.class }}">
+                                        <i class="fas fa-circle"></i>
+                                    </span>
+                                </div>
+                                <div>
+                                    <h6 class="mb-1">{{ status_data.name }}</h6>
+                                    <h3 class="mb-0">{{ status_data.count|intcomma }}</h3>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Поиск -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body">
+                    <form method="get" class="row g-3">
+                        <div class="col-md-8">
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="fas fa-search"></i></span>
+                                <input type="text" class="form-control" name="q" 
+                                       value="{{ request.GET.q }}" 
+                                       placeholder="Поиск по названию, инвентарному номеру, серийному номеру...">
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <button type="submit" class="btn btn-primary w-100">
+                                <i class="fas fa-search me-2"></i>Найти
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Таблица оборудования -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">Список оборудования</h5>
+                </div>
+                <div class="card-body">
+                    {% if equipment_list %}
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>
+                                        <a href="?sort={% if request.GET.sort == 'name' %}-name{% else %}name{% endif %}{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}">
+                                            Название
+                                            {% if request.GET.sort == 'name' %}
+                                            <i class="fas fa-sort-up"></i>
+                                            {% elif request.GET.sort == '-name' %}
+                                            <i class="fas fa-sort-down"></i>
+                                            {% endif %}
+                                        </a>
+                                    </th>
+                                    <th>Инвентарный №</th>
+                                    <th>КРУ</th>
+                                    <th>Ячейка</th>
+                                    <th>Тип</th>
+                                    <th>
+                                        <a href="?sort={% if request.GET.sort == 'status' %}-status{% else %}status{% endif %}{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}">
+                                            Статус
+                                            {% if request.GET.sort == 'status' %}
+                                            <i class="fas fa-sort-up"></i>
+                                            {% elif request.GET.sort == '-status' %}
+                                            <i class="fas fa-sort-down"></i>
+                                            {% endif %}
+                                        </a>
+                                    </th>
+                                    <th>Действия</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for equipment in equipment_list %}
+                                <tr>
+                                    <td>
+                                        <div class="d-flex align-items-center">
+                                            <div class="flex-shrink-0">
+                                                <span class="badge bg-{{ equipment.get_status_class }}">
+                                                    <i class="fas fa-microchip"></i>
+                                                </span>
+                                            </div>
+                                            <div class="flex-grow-1 ms-3">
+                                                <a href="{% url 'equipment:detail' equipment.pk %}" 
+                                                   class="text-decoration-none fw-bold">
+                                                    {{ equipment.name }}
+                                                </a>
+                                                <div class="text-muted small">
+                                                    {{ equipment.manufacturer }}
+                                                    {% if equipment.model %}- {{ equipment.model }}{% endif %}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        {% if equipment.inventory_number %}
+                                        <span class="badge bg-light text-dark border">
+                                            {{ equipment.inventory_number }}
+                                        </span>
+                                        {% else %}
+                                        <span class="text-muted">—</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if equipment.bay %}
+                                        <span class="badge bg-info">
+                                            КРУ-{{ equipment.bay }}
+                                        </span>
+                                        {% else %}
+                                        <span class="text-muted">—</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if equipment.cell %}
+                                        <span class="badge bg-light text-dark border">
+                                            {{ equipment.cell }}
+                                        </span>
+                                        {% else %}
+                                        <span class="text-muted">—</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if equipment.equipment_type %}
+                                        <span class="badge bg-secondary">
+                                            {{ equipment.equipment_type.name }}
+                                        </span>
+                                        {% else %}
+                                        <span class="text-muted">—</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-{{ equipment.get_status_class }}">
+                                            {{ equipment.get_status_display }}
+                                        </span>
+                                        {% if equipment.next_maintenance %}
+                                            {% if equipment.next_maintenance <= today %}
+                                            <span class="badge bg-danger ms-1" title="Требуется ТО">
+                                                <i class="fas fa-exclamation-triangle"></i>
+                                            </span>
+                                            {% endif %}
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <div class="btn-group btn-group-sm" role="group">
+                                            <a href="{% url 'equipment:detail' equipment.pk %}" 
+                                               class="btn btn-outline-primary" 
+                                               title="Просмотр">
+                                                <i class="fas fa-eye"></i>
+                                            </a>
+                                            <a href="{% url 'equipment:edit' equipment.pk %}" 
+                                               class="btn btn-outline-secondary"
+                                               title="Редактировать">
+                                                <i class="fas fa-edit"></i>
+                                            </a>
+                                            <a href="{% url 'equipment:delete' equipment.pk %}" 
+                                               class="btn btn-outline-danger"
+                                               title="Удалить"
+                                               onclick="return confirm('Вы уверены?');">
+                                                <i class="fas fa-trash"></i>
+                                            </a>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Пагинация -->
+                    {% if is_paginated %}
+                    <nav aria-label="Page navigation">
+                        <ul class="pagination justify-content-center mt-4">
+                            {% if page_obj.has_previous %}
+                            <li class="page-item">
+                                <a class="page-link" href="?page=1{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}{% if request.GET.sort %}&sort={{ request.GET.sort }}{% endif %}">
+                                    <i class="fas fa-angle-double-left"></i>
+                                </a>
+                            </li>
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}{% if request.GET.sort %}&sort={{ request.GET.sort }}{% endif %}">
+                                    <i class="fas fa-angle-left"></i>
+                                </a>
+                            </li>
+                            {% endif %}
+                            
+                            {% for num in page_obj.paginator.page_range %}
+                                {% if page_obj.number == num %}
+                                <li class="page-item active">
+                                    <span class="page-link">{{ num }}</span>
+                                </li>
+                                {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                                <li class="page-item">
+                                    <a class="page-link" href="?page={{ num }}{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}{% if request.GET.sort %}&sort={{ request.GET.sort }}{% endif %}">{{ num }}</a>
+                                </li>
+                                {% endif %}
+                            {% endfor %}
+                            
+                            {% if page_obj.has_next %}
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}{% if request.GET.sort %}&sort={{ request.GET.sort }}{% endif %}">
+                                    <i class="fas fa-angle-right"></i>
+                                </a>
+                            </li>
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ page_obj.paginator.num_pages }}{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}{% if request.GET.sort %}&sort={{ request.GET.sort }}{% endif %}">
+                                    <i class="fas fa-angle-double-right"></i>
+                                </a>
+                            </li>
+                            {% endif %}
+                        </ul>
+                    </nav>
+                    {% endif %}
+                    
+                    {% else %}
+                    <div class="text-center py-5">
+                        <div class="mb-4">
+                            <i class="fas fa-microchip fa-4x text-muted"></i>
+                        </div>
+                        <h4 class="text-muted mb-3">Оборудование не найдено</h4>
+                        <p class="text-muted mb-4">
+                            {% if request.GET.q %}
+                            По запросу "{{ request.GET.q }}" ничего не найдено.
+                            {% else %}
+                            Нет зарегистрированного оборудования.
+                            {% endif %}
+                        </p>
+                        <a href="{% url 'equipment:create' %}" class="btn btn-primary">
+                            <i class="fas fa-plus me-2"></i>Добавить первое оборудование
+                        </a>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Модальное окно фильтров -->
+<div class="modal fade" id="filterModal" tabindex="-1" aria-labelledby="filterModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="filterModalLabel">
+                    <i class="fas fa-filter me-2"></i>Фильтры
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form method="get">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Тип оборудования</label>
+                        <select class="form-select" name="type">
+                            <option value="">Все типы</option>
+                            {% for type in equipment_types %}
+                            <option value="{{ type.id }}" 
+                                    {% if request.GET.type == type.id|stringformat:"s" %}selected{% endif %}>
+                                {{ type.name }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Статус</label>
+                        <select class="form-select" name="status">
+                            <option value="">Все статусы</option>
+                            {% for status_code, status_name in status_choices %}
+                            <option value="{{ status_code }}"
+                                    {% if request.GET.status == status_code %}selected{% endif %}>
+                                {{ status_name }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">КРУ</label>
+                        <select class="form-select" name="bay">
+                            <option value="">Все КРУ</option>
+                            {% for bay in bays %}
+                            <option value="{{ bay }}" 
+                                    {% if request.GET.bay == bay %}selected{% endif %}>
+                                КРУ-{{ bay }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    {% if request.GET.q %}
+                    <input type="hidden" name="q" value="{{ request.GET.q }}">
+                    {% endif %}
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Закрыть</button>
+                    <button type="submit" class="btn btn-primary">Применить фильтры</button>
+                    {% if request.GET.type or request.GET.status or request.GET.bay %}
+                    <a href="{% url 'equipment:list' %}{% if request.GET.q %}?q={{ request.GET.q }}{% endif %}" 
+                       class="btn btn-outline-danger">Сбросить</a>
+                    {% endif %}
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .table-hover tbody tr:hover {
+        background-color: rgba(13, 110, 253, 0.05);
+        cursor: pointer;
+    }
+    .badge-status {
+        font-size: 0.8em;
+        padding: 0.35em 0.65em;
+    }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Клик по строке таблицы ведет на детальную страницу
+    const tableRows = document.querySelectorAll('.table tbody tr');
+    tableRows.forEach(row => {
+        row.addEventListener('click', function(e) {
+            // Если клик был не по кнопке или ссылке внутри строки
+            if (!e.target.closest('a') && !e.target.closest('button')) {
+                const link = this.querySelector('a[href*="detail"]');
+                if (link) {
+                    window.location.href = link.href;
+                }
+            }
+        });
+    });
+});
+</script>
+{% endblock %}

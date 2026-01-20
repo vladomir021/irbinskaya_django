@@ -1,0 +1,95 @@
+<footer class="footer mt-auto py-3 bg-light border-top">
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-md-6">
+                <span class="text-muted">
+                    &copy; {% now "Y" %} Цифровая платформа подстанции "Ирбинская". 
+                    Версия {{ project_version }}
+                </span>
+            </div>
+            <div class="col-md-6 text-end">
+                <span class="text-muted">
+                    <i class="fas fa-server me-1"></i>
+                    {% if project_info %}
+                        Документов: {{ project_info.total_documents }}, 
+                        Оборудования: {{ project_info.total_equipment }}
+                    {% endif %}
+                </span>
+            </div>
+        </div>
+    </div>
+</footer>
+
+<!-- System Info Modal -->
+<div class="modal fade" id="systemInfoModal" tabindex="-1" aria-labelledby="systemInfoModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="systemInfoModalLabel">
+                    <i class="fas fa-chart-bar me-2"></i>Системная статистика
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="card mb-3">
+                            <div class="card-header">
+                                <i class="fas fa-file-alt me-1"></i>Документы
+                            </div>
+                            <div class="card-body">
+                                <p class="card-text">
+                                    Всего: <strong>{{ total_documents|default:0 }}</strong><br>
+                                    Индексировано: <strong>{{ indexed_count|default:0 }}</strong><br>
+                                    Охват: <strong>{{ indexed_percentage|default:0 }}%</strong>
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="card mb-3">
+                            <div class="card-header">
+                                <i class="fas fa-cogs me-1"></i>Оборудование
+                            </div>
+                            <div class="card-body">
+                                <p class="card-text">
+                                    Всего: <strong>{{ total_equipment|default:0 }}</strong><br>
+                                    В работе: <strong>{{ operational_equipment|default:0 }}</strong><br>
+                                    Требует ТО: <strong>{{ maintenance_needed|default:0 }}</strong>
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="card">
+                    <div class="card-header">
+                        <i class="fas fa-database me-1"></i>Системная информация
+                    </div>
+                    <div class="card-body">
+                        <p class="card-text">
+                            <small class="text-muted">
+                                Последнее обновление: {% now "DATETIME_FORMAT" %}<br>
+                                Пользователь: {{ user.get_full_name|default:user.username }}<br>
+                                Роль: 
+                                {% if user.is_superuser %}
+                                    Администратор
+                                {% elif user.is_staff %}
+                                    Персонал
+                                {% else %}
+                                    Пользователь
+                                {% endif %}
+                            </small>
+                        </p>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Закрыть</button>
+                <a href="{% url 'admin:index' %}" class="btn btn-primary">
+                    <i class="fas fa-cog me-1"></i>Панель управления
+                </a>
+            </div>
+        </div>
+    </div>
+</div>

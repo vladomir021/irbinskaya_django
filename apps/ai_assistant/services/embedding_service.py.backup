@@ -1,0 +1,280 @@
+import numpy as np
+from typing import List, Optional
+import hashlib
+import json
+import os
+from django.conf import settings
+from django.core.cache import cache
+import logging
+
+from .deepseek_client import DeepSeekClient
+
+logger = logging.getLogger(__name__)
+
+
+class EmbeddingService:
+    """Сервис для работы с эмбеддингами"""
+    
+    def __init__(self, model: str = "text-embedding-3-small"):
+        self.model = model
+        self.deepseek_client = DeepSeekClient()
+        self.cache_enabled = True
+        self.cache_timeout = 3600 * 24 * 7  # 7 дней
+        
+        # Размерность эмбеддингов для выбранной модели
+        self.embedding_dimensions = {
+            "text-embedding-3-small": 1536,
+            "text-embedding-3-large": 3072,
+        }
+    
+    def create_embedding(self, text: str, use_cache: bool = True) -> np.ndarray:
+        """
+        Создать эмбеддинг для текста
+        
+        Args:
+            text: Текст для векторизации
+            use_cache: Использовать кэш
+        
+        Returns:
+            Вектор эмбеддинга как numpy array
+        """
+        if not text.strip():
+            raise ValueError("Текст не может быть пустым")
+        
+        # Проверка кэша
+        cache_key = None
+        if use_cache and self.cache_enabled:
+            cache_key = self._get_cache_key(text)
+            cached_embedding = cache.get(cache_key)
+            if cached_embedding is not None:
+                return np.array(cached_embedding, dtype=np.float32)
+        
+        try:
+            # Создаем эмбеддинг через API
+            embedding_list = self.deepseek_client.create_embedding(text, model=self.model)
+            embedding_array = np.array(embedding_list, dtype=np.float32)
+            
+            # Сохраняем в кэш
+            if cache_key and self.cache_enabled:
+                cache.set(cache_key, embedding_list.tolist(), self.cache_timeout)
+            
+            return embedding_array
+            
+        except Exception as e:
+            logger.error(f"Error creating embedding: {str(e)}")
+            # Возвращаем нулевой вектор в случае ошибки
+            dimension = self.embedding_dimensions.get(self.model, 1536)
+            return np.zeros(dimension, dtype=np.float32)
+    
+    def create_embeddings_batch(
+        self, 
+        texts: List[str], 
+        batch_size: int = 32,
+        use_cache: bool = True
+    ) -> List[np.ndarray]:
+        """
+        Создать эмбеддинги для списка текстов
+        
+        Args:
+            texts: Список текстов для векторизации
+            batch_size: Размер батча для обработки
+            use_cache: Использовать кэш
+        
+        Returns:
+            Список векторов эмбеддингов
+        """
+        if not texts:
+            return []
+        
+        embeddings = []
+        uncached_texts = []
+        uncached_indices = []
+        
+        # Проверяем кэш для каждого текста
+        for i, text in enumerate(texts):
+            if not text.strip():
+                # Для пустого текста создаем нулевой вектор
+                dimension = self.embedding_dimensions.get(self.model, 1536)
+                embeddings.append(np.zeros(dimension, dtype=np.float32))
+                continue
+            
+            cache_key = None
+            if use_cache and self.cache_enabled:
+                cache_key = self._get_cache_key(text)
+                cached_embedding = cache.get(cache_key)
+                if cached_embedding is not None:
+                    embeddings.append(np.array(cached_embedding, dtype=np.float32))
+                    continue
+            
+            # Текст не найден в кэше
+            uncached_texts.append(text)
+            uncached_indices.append(i)
+        
+        # Если все тексты в кэше, возвращаем результат
+        if not uncached_texts:
+            return embeddings
+        
+        # Создаем эмбеддинги для некэшированных текстов батчами
+        for i in range(0, len(uncached_texts), batch_size):
+            batch_texts = uncached_texts[i:i + batch_size]
+            batch_indices = uncached_indices[i:i + batch_size]
+            
+            try:
+                # Создаем эмбеддинги через API
+                embeddings_lists = self.deepseek_client.create_embeddings_batch(
+                    batch_texts, 
+                    model=self.model
+                )
+                
+                # Сохраняем в кэш и добавляем к результатам
+                for idx, text, embedding_list in zip(batch_indices, batch_texts, embeddings_lists):
+                    embedding_array = np.array(embedding_list, dtype=np.float32)
+                    
+                    # Сохраняем в кэш
+                    if use_cache and self.cache_enabled:
+                        cache_key = self._get_cache_key(text)
+                        cache.set(cache_key, embedding_list, self.cache_timeout)
+                    
+                    # Добавляем к результатам
+                    if len(embeddings) <= idx:
+                        embeddings.extend([None] * (idx - len(embeddings) + 1))
+                    embeddings[idx] = embedding_array
+                    
+            except Exception as e:
+                logger.error(f"Error creating batch embeddings: {str(e)}")
+                # Для ошибок создаем нулевые векторы
+                dimension = self.embedding_dimensions.get(self.model, 1536)
+                for idx in batch_indices:
+                    if len(embeddings) <= idx:
+                        embeddings.extend([None] * (idx - len(embeddings) + 1))
+                    embeddings[idx] = np.zeros(dimension, dtype=np.float32)
+        
+        return embeddings
+    
+    def get_embedding_dimension(self) -> int:
+        """Получить размерность эмбеддингов для текущей модели"""
+        return self.embedding_dimensions.get(self.model, 1536)
+    
+    def calculate_similarity(self, embedding1: np.ndarray, embedding2: np.ndarray) -> float:
+        """
+        Рассчитать косинусное сходство между двумя эмбеддингами
+        
+        Args:
+            embedding1: Первый вектор
+            embedding2: Второй вектор
+        
+        Returns:
+            Косинусное сходство (0-1)
+        """
+        if embedding1.shape != embedding2.shape:
+            raise ValueError(f"Размерности векторов не совпадают: {embedding1.shape} != {embedding2.shape}")
+        
+        # Нормализуем векторы
+        norm1 = np.linalg.norm(embedding1)
+        norm2 = np.linalg.norm(embedding2)
+        
+        if norm1 == 0 or norm2 == 0:
+            return 0.0
+        
+        # Рассчитываем косинусное сходство
+        similarity = np.dot(embedding1, embedding2) / (norm1 * norm2)
+        
+        # Ограничиваем значение от -1 до 1 (из-за ошибок округления)
+        similarity = max(-1.0, min(1.0, similarity))
+        
+        return float(similarity)
+    
+    def find_similar(
+        self, 
+        query_embedding: np.ndarray, 
+        embeddings: List[np.ndarray], 
+        top_k: int = 5,
+        threshold: float = 0.0
+    ) -> List[tuple]:
+        """
+        Найти наиболее похожие эмбеддинги
+        
+        Args:
+            query_embedding: Запросный вектор
+            embeddings: Список векторов для поиска
+            top_k: Количество результатов
+            threshold: Порог сходства
+        
+        Returns:
+            Список кортежей (индекс, сходство)
+        """
+        similarities = []
+        
+        for i, embedding in enumerate(embeddings):
+            if embedding is not None:
+                similarity = self.calculate_similarity(query_embedding, embedding)
+                if similarity >= threshold:
+                    similarities.append((i, similarity))
+        
+        # Сортируем по убыванию сходства
+        similarities.sort(key=lambda x: x[1], reverse=True)
+        
+        # Возвращаем top_k результатов
+        return similarities[:top_k]
+    
+    def _get_cache_key(self, text: str) -> str:
+        """Создать ключ кэша для текста"""
+        # Нормализуем текст (убираем лишние пробелы, приводим к нижнему регистру)
+        normalized_text = ' '.join(text.strip().lower().split())
+        
+        # Создаем хеш
+        text_hash = hashlib.md5(normalized_text.encode('utf-8')).hexdigest()
+        
+        return f'embedding_{self.model}_{text_hash}'
+    
+    def clear_cache(self) -> int:
+        """Очистить кэш эмбеддингов"""
+        if not self.cache_enabled:
+            return 0
+        
+        # В реальной системе здесь была бы более сложная логика очистки кэша
+        # Для простоты очищаем все ключи, начинающиеся с 'embedding_'
+        keys_pattern = 'embedding_*'
+        
+        # В зависимости от бэкенда кэша
+        if hasattr(cache, 'delete_pattern'):
+            return cache.delete_pattern(keys_pattern)
+        else:
+            # Простая реализация для локального кэша
+            count = 0
+            for key in list(cache._cache.keys()):
+                if key.startswith('embedding_'):
+                    cache.delete(key)
+                    count += 1
+            return count
+    
+    def get_cache_stats(self) -> dict:
+        """Получить статистику кэша"""
+        if not self.cache_enabled:
+            return {'enabled': False}
+        
+        # В реальной системе здесь была бы статистика использования кэша
+        return {
+            'enabled': True,
+            'timeout': self.cache_timeout,
+            'model': self.model,
+            'dimension': self.get_embedding_dimension()
+        }
+    
+    def save_embeddings_to_file(self, embeddings: List[np.ndarray], filepath: str):
+        """Сохранить эмбеддинги в файл"""
+        # Конвертируем numpy arrays в списки
+        embeddings_list = [emb.tolist() for emb in embeddings]
+        
+        with open(filepath, 'w') as f:
+            json.dump(embeddings_list, f)
+    
+    def load_embeddings_from_file(self, filepath: str) -> List[np.ndarray]:
+        """Загрузить эмбеддинги из файла"""
+        if not os.path.exists(filepath):
+            raise FileNotFoundError(f"Файл не найден: {filepath}")
+        
+        with open(filepath, 'r') as f:
+            embeddings_list = json.load(f)
+        
+        return [np.array(emb, dtype=np.float32) for emb in embeddings_list]

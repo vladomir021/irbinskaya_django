@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Удаление документа - {{ document.title }}{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-6">
+            <div class="card border-danger">
+                <div class="card-header bg-danger text-white">
+                    <h4 class="mb-0">
+                        <i class="fas fa-exclamation-triangle me-2"></i>Подтверждение удаления
+                    </h4>
+                </div>
+                <div class="card-body">
+                    <div class="text-center mb-4">
+                        <div class="mb-3">
+                            <i class="fas fa-file-alt fa-5x text-danger"></i>
+                        </div>
+                        <h4>Вы уверены, что хотите удалить этот документ?</h4>
+                    </div>
+
+                    <!-- Информация о документе -->
+                    <div class="alert alert-warning mb-4">
+                        <h5 class="alert-heading">{{ document.title }}</h5>
+                        {% if document.doc_number %}
+                            <p class="mb-1"><strong>Номер:</strong> {{ document.doc_number }}</p>
+                        {% endif %}
+                        <p class="mb-1"><strong>Тип:</strong> {{ document.get_doc_type_display }}</p>
+                        <p class="mb-1"><strong>Загружен:</strong> {{ document.upload_date|date:"d.m.Y H:i" }}</p>
+                        <p class="mb-0"><strong>Размер:</strong> {{ document.get_file_size_display }}</p>
+                    </div>
+
+                    <!-- Последствия удаления -->
+                    <div class="alert alert-danger">
+                        <h6 class="alert-heading"><i class="fas fa-exclamation-circle me-2"></i>Это действие приведет к:</h6>
+                        <ul class="mb-0">
+                            <li>Удалению файла из системы</li>
+                            <li>Удалению всех связанных фрагментов для AI</li>
+                            <li>Удалению всех записей из базы данных</li>
+                            <li>Невозможности восстановления данных</li>
+                        </ul>
+                    </div>
+
+                    <!-- Форма удаления -->
+                    <form method="post">
+                        {% csrf_token %}
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-center mt-4">
+                            <button type="submit" class="btn btn-danger btn-lg px-5">
+                                <i class="fas fa-trash me-2"></i>Да, удалить документ
+                            </button>
+                            <a href="{% url 'documents:detail' document.id %}" class="btn btn-outline-secondary btn-lg px-5">
+                                <i class="fas fa-times me-2"></i>Отмена
+                            </a>
+                        </div>
+                    </form>
+                </div>
+                <div class="card-footer text-muted text-center">
+                    <small>Это действие нельзя отменить. Все данные будут удалены безвозвратно.</small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,107 @@
+<nav id="sidebarMenu" class="col-md-3 col-lg-2 d-md-block bg-light sidebar collapse">
+    <div class="position-sticky pt-3">
+        <ul class="nav flex-column">
+            <li class="nav-item">
+                <a class="nav-link {% if request.resolver_match.namespace == 'core' %}active{% endif %}" 
+                   href="{% url 'core:dashboard' %}">
+                    <i class="fas fa-tachometer-alt me-2"></i>
+                    Дашборд
+                </a>
+            </li>
+            
+            <li class="nav-item">
+                <a class="nav-link {% if request.resolver_match.namespace == 'documents' %}active{% endif %}" 
+                   href="{% url 'documents:list' %}">
+                    <i class="fas fa-file-alt me-2"></i>
+                    Документы
+                    <span class="badge bg-secondary float-end">{{ documents_count|default:0 }}</span>
+                </a>
+            </li>
+            
+            <li class="nav-item">
+                <a class="nav-link {% if request.resolver_match.namespace == 'equipment' %}active{% endif %}" 
+                   href="{% url 'equipment:list' %}">
+                    <i class="fas fa-cogs me-2"></i>
+                    Оборудование
+                    <span class="badge bg-secondary float-end">{{ equipment_count|default:0 }}</span>
+                </a>
+            </li>
+            
+            <li class="nav-item">
+                <a class="nav-link {% if request.resolver_match.namespace == 'ai_assistant' %}active{% endif %}" 
+                   href="{% url 'ai_assistant:assistant' %}">
+                    <i class="fas fa-robot me-2"></i>
+                    AI Помощник
+                    <span class="badge bg-info float-end">NEW</span>
+                </a>
+            </li>
+        </ul>
+        
+        <h6 class="sidebar-heading d-flex justify-content-between align-items-center px-3 mt-4 mb-1 text-muted">
+            <span>Администрирование</span>
+        </h6>
+        
+        <ul class="nav flex-column mb-2">
+            <li class="nav-item">
+                <a class="nav-link" href="{% url 'admin:index' %}">
+                    <i class="fas fa-tools me-2"></i>
+                    Панель управления
+                </a>
+            </li>
+            
+            <li class="nav-item">
+                <a class="nav-link" href="{% url 'admin:documents_document_changelist' %}">
+                    <i class="fas fa-database me-2"></i>
+                    Управление документами
+                </a>
+            </li>
+            
+            <li class="nav-item">
+                <a class="nav-link" href="{% url 'admin:equipment_equipment_changelist' %}">
+                    <i class="fas fa-server me-2"></i>
+                    Управление оборудованием
+                </a>
+            </li>
+        </ul>
+        
+        <h6 class="sidebar-heading d-flex justify-content-between align-items-center px-3 mt-4 mb-1 text-muted">
+            <span>Система</span>
+        </h6>
+        
+        <ul class="nav flex-column mb-2">
+            <li class="nav-item">
+                <a class="nav-link" href="{% url 'core:about' %}">
+                    <i class="fas fa-info-circle me-2"></i>
+                    О системе
+                </a>
+            </li>
+            
+            <li class="nav-item">
+                <a class="nav-link" href="#" data-bs-toggle="modal" data-bs-target="#systemInfoModal">
+                    <i class="fas fa-chart-bar me-2"></i>
+                    Статистика
+                </a>
+            </li>
+        </ul>
+        
+        <!-- RAG Status -->
+        <div class="px-3 mt-4">
+            <div class="card bg-light border-0">
+                <div class="card-body p-3">
+                    <h6 class="card-title mb-2">
+                        <i class="fas fa-brain me-1"></i> RAG система
+                    </h6>
+                    <div class="progress mb-2" style="height: 10px;">
+                        <div class="progress-bar bg-success" 
+                             role="progressbar" 
+                             style="width: {{ indexed_percentage|default:0 }}%">
+                        </div>
+                    </div>
+                    <small class="text-muted">
+                        {{ indexed_count|default:0 }}/{{ total_documents|default:0 }} документов индексировано
+                    </small>
+                </div>
+            </div>
+        </div>
+    </div>
+</nav>

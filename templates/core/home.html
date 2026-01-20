@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Цифровая платформа подстанции "Ирбинская"{% endblock %}
+
+{% block page_title %}Главная страница{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-body">
+                <h3 class="card-title">Проект успешно запущен!</h3>
+                <p class="card-text">Django версия: {{ django_version }}</p>
+                <p class="card-text">Система управления документами и оборудованием подстанции.</p>
+                
+                <div class="mt-4">
+                    <a href="/admin/" class="btn btn-primary me-2">
+                        <i class="fas fa-cog"></i> Административная панель
+                    </a>
+                    <a href="/dashboard/" class="btn btn-success me-2">
+                        <i class="fas fa-tachometer-alt"></i> Дашборд
+                    </a>
+                    {% if user.is_authenticated %}
+                        <a href="/accounts/logout/" class="btn btn-outline-secondary">
+                            <i class="fas fa-sign-out-alt"></i> Выйти ({{ user.username }})
+                        </a>
+                    {% else %}
+                        <a href="/admin/login/" class="btn btn-outline-primary">
+                            <i class="fas fa-sign-in-alt"></i> Войти
+                        </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        
+        <div class="card mt-4">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-link me-2"></i>Доступные разделы</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <ul class="list-group list-group-flush">
+                            <li class="list-group-item d-flex justify-content-between align-items-center">
+                                <span><i class="fas fa-cog me-2"></i><strong>/admin/</strong></span>
+                                <span class="badge bg-primary">Админ-панель</span>
+                            </li>
+                            <li class="list-group-item d-flex justify-content-between align-items-center">
+                                <span><i class="fas fa-tachometer-alt me-2"></i><strong>/dashboard/</strong></span>
+                                <span class="badge bg-success">Дашборд</span>
+                            </li>
+                        </ul>
+                    </div>
+                    <div class="col-md-6">
+                        <ul class="list-group list-group-flush">
+                            <li class="list-group-item d-flex justify-content-between align-items-center">
+                                <span><i class="fas fa-file-alt me-2"></i><strong>/documents/</strong></span>
+                                <span class="badge bg-info">Документы</span>
+                            </li>
+                            <li class="list-group-item d-flex justify-content-between align-items-center">
+                                <span><i class="fas fa-microchip me-2"></i><strong>/equipment/</strong></span>
+                                <span class="badge bg-warning">Оборудование</span>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

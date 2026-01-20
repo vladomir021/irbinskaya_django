@@ -1,0 +1,386 @@
+{% extends "base.html" %}
+{% load static %}
+{% load bootstrap5 %}
+
+{% block title %}{{ title|default:"Загрузка документа" }} - Цифровая платформа{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-10">
+            <div class="card shadow-sm">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0">
+                        <i class="fas fa-upload me-2"></i>
+                        {{ title|default:"Загрузка документа" }}
+                    </h4>
+                </div>
+                <div class="card-body">
+                    <form method="post" enctype="multipart/form-data" novalidate id="documentForm">
+                        {% csrf_token %}
+                        
+                        {% if form.non_field_errors %}
+                            <div class="alert alert-danger">
+                                {% for error in form.non_field_errors %}
+                                    {{ error }}
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                        
+                        <!-- Основные поля -->
+                        <div class="row mb-4">
+                            <div class="col-md-8">
+                                <div class="mb-3">
+                                    <label for="{{ form.title.id_for_label }}" class="form-label">
+                                        Название документа *
+                                    </label>
+                                    {{ form.title }}
+                                    {% if form.title.errors %}
+                                        <div class="text-danger small mt-1">
+                                            {% for error in form.title.errors %}
+                                                {{ error }}
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="mb-3">
+                                    <label for="{{ form.doc_number.id_for_label }}" class="form-label">
+                                        Номер документа
+                                    </label>
+                                    {{ form.doc_number }}
+                                    {% if form.doc_number.errors %}
+                                        <div class="text-danger small mt-1">
+                                            {% for error in form.doc_number.errors %}
+                                                {{ error }}
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="row mb-4">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="{{ form.doc_type.id_for_label }}" class="form-label">
+                                        Тип документа *
+                                    </label>
+                                    {{ form.doc_type }}
+                                    {% if form.doc_type.errors %}
+                                        <div class="text-danger small mt-1">
+                                            {% for error in form.doc_type.errors %}
+                                                {{ error }}
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="{{ form.category.id_for_label }}" class="form-label">
+                                        Категория
+                                    </label>
+                                    {{ form.category }}
+                                    {% if form.category.errors %}
+                                        <div class="text-danger small mt-1">
+                                            {% for error in form.category.errors %}
+                                                {{ error }}
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Выбор способа загрузки -->
+                        <div class="card mb-4">
+                            <div class="card-header bg-light">
+                                <h5 class="mb-0">Выберите способ загрузки</h5>
+                            </div>
+                            <div class="card-body">
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <div class="border rounded p-3 mb-3 upload-method" id="fileUploadMethod">
+                                            <h6 class="mb-3">
+                                                <i class="fas fa-cloud-upload-alt text-primary me-2"></i>
+                                                Загрузить файл
+                                            </h6>
+                                            <div class="mb-3">
+                                                {{ form.file }}
+                                                {% if form.file.errors %}
+                                                    <div class="text-danger small mt-1">
+                                                        {% for error in form.file.errors %}
+                                                            {{ error }}
+                                                        {% endfor %}
+                                                    </div>
+                                                {% endif %}
+                                                <div class="form-text">
+                                                    Максимальный размер: 50MB. 
+                                                    Поддерживаемые форматы: PDF, DOC, DOCX, XLS, XLSX, TXT, RTF
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="border rounded p-3 upload-method" id="pathUploadMethod">
+                                            <h6 class="mb-3">
+                                                <i class="fas fa-external-link-alt text-success me-2"></i>
+                                                Указать внешний путь
+                                            </h6>
+                                            <div class="mb-3">
+                                                {{ form.external_path }}
+                                                {% if form.external_path.errors %}
+                                                    <div class="text-danger small mt-1">
+                                                        {% for error in form.external_path.errors %}
+                                                            {{ error }}
+                                                        {% endfor %}
+                                                    </div>
+                                                {% endif %}
+                                                <div class="form-text">
+                                                    Пример: E:\Документы\Технический\файл.pdf
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="alert alert-info mt-3">
+                                    <i class="fas fa-info-circle me-2"></i>
+                                    Достаточно указать либо файл, либо внешний путь.
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Дополнительные поля -->
+                        <div class="mb-4">
+                            <label for="{{ form.keywords.id_for_label }}" class="form-label">
+                                Ключевые слова
+                            </label>
+                            {{ form.keywords }}
+                            <div class="form-text">
+                                Укажите ключевые слова через запятую для улучшения поиска
+                            </div>
+                        </div>
+                        
+                        <!-- Кнопки -->
+                        <div class="mb-4">
+                            <button type="button" class="btn btn-outline-info" id="aiAnalyzeBtn" onclick="analyzeWithAI()">
+                                <i class="fas fa-robot me-2"></i>Заполнить данные AI
+                            </button>
+                            <small class="text-muted ms-2">
+                                AI автоматически определит тип, номер и ключевые слова на основе имени файла
+                            </small>
+                        </div>
+                        
+                        <!-- Сообщения об ошибках AI -->
+                        <div id="aiError" class="alert alert-danger d-none mb-3"></div>
+                        <div id="aiSuccess" class="alert alert-success d-none mb-3"></div>
+                        
+                        <!-- Кнопки отправки -->
+                        <div class="d-flex justify-content-between mt-4">
+                            <a href="{% url 'documents:list' %}" class="btn btn-outline-secondary">
+                                <i class="fas fa-arrow-left me-2"></i>Назад к списку
+                            </a>
+                            <button type="submit" class="btn btn-primary" id="submitBtn">
+                                <i class="fas fa-save me-2"></i>Сохранить документ
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .upload-method {
+        cursor: pointer;
+        transition: all 0.3s ease;
+        border: 2px solid transparent;
+    }
+    .upload-method:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        border-color: #dee2e6;
+    }
+    .upload-method.active {
+        border-color: #0d6efd;
+        background-color: rgba(13, 110, 253, 0.05);
+    }
+    #aiSuccess, #aiError {
+        transition: all 0.3s ease;
+    }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Элементы формы
+    const fileInput = document.getElementById('{{ form.file.id_for_label }}');
+    const externalPathInput = document.getElementById('{{ form.external_path.id_for_label }}');
+    const aiAnalyzeBtn = document.getElementById('aiAnalyzeBtn');
+    const aiErrorDiv = document.getElementById('aiError');
+    const aiSuccessDiv = document.getElementById('aiSuccess');
+    const titleInput = document.getElementById('id_title');
+    const form = document.getElementById('documentForm');
+    
+    // Включение/выключение методов загрузки
+    function updateUploadMethods() {
+        const hasFile = fileInput.value.trim() !== '';
+        const hasPath = externalPathInput.value.trim() !== '';
+        
+        document.getElementById('fileUploadMethod').classList.toggle('active', hasFile);
+        document.getElementById('pathUploadMethod').classList.toggle('active', hasPath);
+        
+        // Отключение AI анализа если нет файла
+        aiAnalyzeBtn.disabled = !hasFile && !hasPath;
+    }
+    
+    // Обработчики событий
+    fileInput.addEventListener('change', function() {
+        if (this.value) {
+            externalPathInput.value = '';
+        }
+        updateUploadMethods();
+        
+        // Автозаполнение названия из имени файла
+        if (this.files.length > 0 && (!titleInput.value || titleInput.value.trim() === '')) {
+            const filename = this.files[0].name;
+            const nameWithoutExt = filename.replace(/\.[^/.]+$/, "").replace(/[_-]/g, ' ');
+            titleInput.value = nameWithoutExt;
+        }
+    });
+    
+    externalPathInput.addEventListener('input', function() {
+        if (this.value.trim()) {
+            fileInput.value = '';
+        }
+        updateUploadMethods();
+    });
+    
+    // Инициализация
+    updateUploadMethods();
+    
+    // Валидация формы
+    form.addEventListener('submit', function(e) {
+        const fileValue = fileInput.value.trim();
+        const externalValue = externalPathInput.value.trim();
+        
+        if (!fileValue && !externalValue) {
+            e.preventDefault();
+            showError('Пожалуйста, укажите либо файл для загрузки, либо внешний путь к файлу.');
+            fileInput.focus();
+            return false;
+        }
+    });
+    
+    // Функции для сообщений
+    window.showError = function(message) {
+        alert('Ошибка: ' + message); // Можно заменить на красивый toast
+    };
+    
+    window.showSuccess = function(message) {
+        alert('Успех: ' + message); // Можно заменить на красивый toast
+    };
+});
+
+// Функция анализа AI
+async function analyzeWithAI() {
+    const fileInput = document.getElementById('{{ form.file.id_for_label }}');
+    const titleInput = document.getElementById('id_title');
+    const aiAnalyzeBtn = document.getElementById('aiAnalyzeBtn');
+    const aiErrorDiv = document.getElementById('aiError');
+    const aiSuccessDiv = document.getElementById('aiSuccess');
+    
+    // Проверка наличия файла
+    if (!fileInput.files || fileInput.files.length === 0) {
+        showError('Пожалуйста, сначала выберите файл');
+        return;
+    }
+    
+    const file = fileInput.files[0];
+    const formData = new FormData();
+    formData.append('file', file);
+    
+    // Добавляем CSRF токен
+    const csrftoken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+    
+    // Сохраняем оригинальное состояние кнопки
+    const originalHtml = aiAnalyzeBtn.innerHTML;
+    const originalText = aiAnalyzeBtn.textContent;
+    
+    try {
+        // Показать состояние загрузки
+        aiAnalyzeBtn.disabled = true;
+        aiAnalyzeBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>AI анализирует...';
+        
+        // Скрыть предыдущие сообщения
+        aiErrorDiv.classList.add('d-none');
+        aiSuccessDiv.classList.add('d-none');
+        
+        // Отправляем запрос
+        const response = await fetch('{% url "documents:analyze_file" %}', {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': csrftoken
+            },
+            body: formData
+        });
+        
+        // Проверяем статус ответа
+        if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+        }
+        
+        const data = await response.json();
+        
+        if (data.status === 'success') {
+            // Заполняем поля формы
+            if (data.doc_type && document.getElementById('id_doc_type')) {
+                document.getElementById('id_doc_type').value = data.doc_type;
+            }
+            
+            if (data.doc_number && document.getElementById('id_doc_number')) {
+                document.getElementById('id_doc_number').value = data.doc_number;
+            }
+            
+            if (data.keywords && document.getElementById('id_keywords')) {
+                const keywordsArray = Array.isArray(data.keywords) ? data.keywords : [data.keywords];
+                document.getElementById('id_keywords').value = keywordsArray.join(', ');
+            }
+            
+            // Предлагаем название
+            if (data.suggested_title && (!titleInput.value.trim() || titleInput.value === file.name.replace(/\.[^/.]+$/, ""))) {
+                titleInput.value = data.suggested_title;
+            }
+            
+            // Показать сообщение об успехе
+            aiSuccessDiv.textContent = '✅ Данные заполнены AI! Проверьте и отредактируйте при необходимости.';
+            aiSuccessDiv.classList.remove('d-none');
+            
+        } else {
+            throw new Error(data.message || 'Неизвестная ошибка AI');
+        }
+        
+    } catch (error) {
+        console.error('AI Analysis Error:', error);
+        
+        // Показать сообщение об ошибке
+        aiErrorDiv.textContent = `❌ Ошибка анализа: ${error.message}`;
+        aiErrorDiv.classList.remove('d-none');
+        
+        // Прокрутить к ошибке
+        aiErrorDiv.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        
+    } finally {
+        // Восстановить кнопку
+        aiAnalyzeBtn.disabled = false;
+        aiAnalyzeBtn.innerHTML = originalHtml;
+    }
+}
+</script>
+{% endblock %}

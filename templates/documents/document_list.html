@@ -1,0 +1,189 @@
+{% extends "base.html" %}
+{% load static %}
+{% load bootstrap5 %}
+
+{% block title %}Документы - Цифровая платформа{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="row mb-4">
+        <div class="col">
+            <h1 class="h2 mb-3">
+                <i class="fas fa-file-alt me-2"></i>Документы
+            </h1>
+            <p class="text-muted">Всего документов: {{ documents.count }}</p>
+        </div>
+        <div class="col-auto">
+            <a href="{% url 'documents:upload' %}" class="btn btn-primary">
+                <i class="fas fa-upload me-2"></i>Загрузить документ
+            </a>
+        </div>
+    </div>
+
+    <!-- Поиск и фильтры -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <form method="get" class="row g-3">
+                <div class="col-md-4">
+                    <input type="text" name="q" class="form-control" placeholder="Поиск документов..." value="{{ request.GET.q }}">
+                </div>
+                <div class="col-md-3">
+                    <select name="doc_type" class="form-select">
+                        <option value="">Все типы</option>
+                        {% for type_key, type_name in document_types %}
+                            <option value="{{ type_key }}" {% if request.GET.doc_type == type_key %}selected{% endif %}>
+                                {{ type_name }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <select name="category" class="form-select">
+                        <option value="">Все категории</option>
+                        {% for category in categories %}
+                            <option value="{{ category.id }}" {% if request.GET.category == category.id|stringformat:"i" %}selected{% endif %}>
+                                {{ category.name }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <button type="submit" class="btn btn-outline-primary w-100">
+                        <i class="fas fa-search me-1"></i>Найти
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Список документов -->
+    <div class="card">
+        <div class="card-body p-0">
+            {% if documents %}
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Название</th>
+                                <th>Тип</th>
+                                <th>Категория</th>
+                                <th>Размер</th>
+                                <th>Дата загрузки</th>
+                                <th>Статус</th>
+                                <th>Действия</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for document in documents %}
+                            <tr>
+                                <td>
+                                    <strong>{{ document.title }}</strong>
+                                    {% if document.doc_number %}
+                                        <br><small class="text-muted">№ {{ document.doc_number }}</small>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <span class="badge bg-info">{{ document.get_doc_type_display }}</span>
+                                </td>
+                                <td>
+                                    {% if document.category %}
+                                        <span class="badge bg-secondary">{{ document.category.name }}</span>
+                                    {% else %}
+                                        <span class="text-muted">—</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ document.get_file_size_display }}</td>
+                                <td>{{ document.upload_date|date:"d.m.Y H:i" }}</td>
+                                <td>
+                                    {% if document.is_indexed %}
+                                        <span class="badge bg-success">
+                                            <i class="fas fa-check me-1"></i>Индексирован
+                                        </span>
+                                    {% else %}
+                                        <span class="badge bg-warning">
+                                            <i class="fas fa-sync me-1"></i>Не индексирован
+                                        </span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <div class="btn-group btn-group-sm">
+                                        {% if document.get_actual_path %}
+                                            <a href="{% url 'documents:detail' document.id %}" class="btn btn-outline-primary" title="Просмотреть">
+                                                <i class="fas fa-eye"></i>
+                                            </a>
+                                        {% endif %}
+                                        <a href="{% url 'documents:edit' document.id %}" class="btn btn-outline-secondary" title="Редактировать">
+                                            <i class="fas fa-edit"></i>
+                                        </a>
+                                        <a href="{% url 'documents:delete' document.id %}" class="btn btn-outline-danger" title="Удалить">
+                                            <i class="fas fa-trash"></i>
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <div class="text-center py-5">
+                    <div class="mb-3">
+                        <i class="fas fa-folder-open fa-4x text-muted"></i>
+                    </div>
+                    <h4 class="text-muted mb-3">Документов не найдено</h4>
+                    <p class="text-muted mb-4">Загрузите первый документ или измените параметры поиска</p>
+                    <a href="{% url 'documents:upload' %}" class="btn btn-primary">
+                        <i class="fas fa-upload me-2"></i>Загрузить документ
+                    </a>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Пагинация -->
+    {% if is_paginated %}
+        <nav class="mt-4">
+            <ul class="pagination justify-content-center">
+                {% if page_obj.has_previous %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% for key,value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">
+                            <i class="fas fa-chevron-left"></i>
+                        </a>
+                    </li>
+                {% endif %}
+
+                {% for num in page_obj.paginator.page_range %}
+                    {% if page_obj.number == num %}
+                        <li class="page-item active"><span class="page-link">{{ num }}</span></li>
+                    {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ num }}{% for key,value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">
+                                {{ num }}
+                            </a>
+                        </li>
+                    {% endif %}
+                {% endfor %}
+
+                {% if page_obj.has_next %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ page_obj.next_page_number }}{% for key,value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">
+                            <i class="fas fa-chevron-right"></i>
+                        </a>
+                    </li>
+                {% endif %}
+            </ul>
+        </nav>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Автоматическая отправка формы при изменении фильтров
+document.querySelectorAll('select[name="doc_type"], select[name="category"]').forEach(select => {
+    select.addEventListener('change', function() {
+        this.closest('form').submit();
+    });
+});
+</script>
+{% endblock %}

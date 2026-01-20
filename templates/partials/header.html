@@ -1,0 +1,51 @@
+<header class="navbar navbar-dark sticky-top bg-dark flex-md-nowrap p-0 shadow">
+    <a class="navbar-brand col-md-3 col-lg-2 me-0 px-3 fs-6" href="{% url 'core:dashboard' %}">
+        <i class="fas fa-bolt me-2"></i>
+        Подстанция "Ирбинская"
+        <small class="text-muted ms-2">v{{ project_version }}</small>
+    </a>
+    
+    <button class="navbar-toggler position-absolute d-md-none collapsed" type="button" 
+            data-bs-toggle="collapse" data-bs-target="#sidebarMenu" 
+            aria-controls="sidebarMenu" aria-expanded="false" aria-label="Toggle navigation">
+        <span class="navbar-toggler-icon"></span>
+    </button>
+    
+    {% if user.is_authenticated %}
+        <!-- Search (only for authenticated users) -->
+        <div class="navbar-nav px-3 flex-grow-1 d-none d-md-block">
+            <form class="d-flex" action="{% url 'documents:list' %}" method="get">
+                <input class="form-control form-control-dark" type="search" 
+                       placeholder="Поиск документов..." aria-label="Search"
+                       name="q" value="{{ request.GET.q }}">
+                <button class="btn btn-outline-light ms-2" type="submit">
+                    <i class="fas fa-search"></i>
+                </button>
+            </form>
+        </div>
+        
+        <!-- User menu -->
+        <div class="navbar-nav px-3">
+            <div class="nav-item dropdown">
+                <a class="nav-link dropdown-toggle" href="#" id="userDropdown" 
+                   role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                    <i class="fas fa-user me-1"></i>
+                    {{ user.get_full_name|default:user.username }}
+                </a>
+                <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="userDropdown">
+                    <li>
+                        <a class="dropdown-item" href="{% url 'admin:index' %}">
+                            <i class="fas fa-cog me-2"></i>Админка
+                        </a>
+                    </li>
+                    <li><hr class="dropdown-divider"></li>
+                    <li>
+                        <a class="dropdown-item" href="{% url 'admin:logout' %}">
+                            <i class="fas fa-sign-out-alt me-2"></i>Выйти
+                        </a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    {% endif %}
+</header>

@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% load static %}
+{% load bootstrap5 %}
+
+{% block title %}Удаление оборудования - Цифровая платформа{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-6">
+            <div class="card shadow-sm border-danger">
+                <div class="card-header bg-danger text-white">
+                    <h4 class="mb-0">
+                        <i class="fas fa-exclamation-triangle me-2"></i>Подтверждение удаления
+                    </h4>
+                </div>
+                <div class="card-body text-center py-5">
+                    <div class="mb-4">
+                        <i class="fas fa-trash-alt fa-5x text-danger"></i>
+                    </div>
+                    
+                    <h3 class="mb-3">Вы уверены, что хотите удалить оборудование?</h3>
+                    
+                    <div class="alert alert-warning mb-4">
+                        <div class="d-flex">
+                            <div class="me-3">
+                                <i class="fas fa-exclamation-circle"></i>
+                            </div>
+                            <div>
+                                <strong>Внимание!</strong> Будут удалены следующие данные:
+                                <ul class="mb-0 mt-2">
+                                    <li>Оборудование <strong>"{{ equipment.name }}"</strong></li>
+                                    <li>Все связанные параметры оборудования</li>
+                                    <li>Все записи технического обслуживания</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="card mb-4">
+                        <div class="card-body text-start">
+                            <h5>Информация об оборудовании:</h5>
+                            <table class="table table-borderless">
+                                <tr>
+                                    <th>Название:</th>
+                                    <td>{{ equipment.name }}</td>
+                                </tr>
+                                {% if equipment.inventory_number %}
+                                <tr>
+                                    <th>Инвентарный номер:</th>
+                                    <td>{{ equipment.inventory_number }}</td>
+                                </tr>
+                                {% endif %}
+                                {% if equipment.serial_number %}
+                                <tr>
+                                    <th>Серийный номер:</th>
+                                    <td>{{ equipment.serial_number }}</td>
+                                </tr>
+                                {% endif %}
+                                {% if equipment.equipment_type %}
+                                <tr>
+                                    <th>Тип:</th>
+                                    <td>{{ equipment.equipment_type.name }}</td>
+                                </tr>
+                                {% endif %}
+                                <tr>
+                                    <th>Статус:</th>
+                                    <td>
+                                        <span class="badge bg-{{ equipment.get_status_class }}">
+                                            {{ equipment.get_status_display }}
+                                        </span>
+                                    </td>
+                                </tr>
+                            </table>
+                        </div>
+                    </div>
+                    
+                    <p class="text-muted mb-4">
+                        <i class="fas fa-info-circle me-1"></i>
+                        Привязанные документы <strong>не будут удалены</strong>, но потеряют связь с этим оборудованием.
+                    </p>
+                    
+                    <form method="post" class="d-inline">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-danger btn-lg me-3">
+                            <i class="fas fa-trash-alt me-2"></i>Да, удалить
+                        </button>
+                        <a href="{% url 'equipment:detail' equipment.pk %}" class="btn btn-outline-secondary btn-lg">
+                            <i class="fas fa-times me-2"></i>Отмена
+                        </a>
+                    </form>
+                </div>
+            </div>
+            
+            <div class="text-center mt-4">
+                <a href="{% url 'equipment:list' %}" class="text-decoration-none">
+                    <i class="fas fa-arrow-left me-1"></i>Вернуться к списку оборудования
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

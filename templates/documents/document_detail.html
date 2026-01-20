@@ -1,0 +1,302 @@
+﻿{% extends "base.html" %}
+{% load static %}
+
+{% block title %}{{ document.title }} - Документ{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <!-- Хлебные крошки -->
+    <nav aria-label="breadcrumb" class="mb-4">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="/">Главная</a></li>
+            <li class="breadcrumb-item"><a href="{% url 'documents:list' %}">Документы</a></li>
+            <li class="breadcrumb-item active">{{ document.title|truncatechars:50 }}</li>
+        </ol>
+    </nav>
+
+    <div class="row">
+        <!-- Основная информация -->
+        <div class="col-lg-8">
+            <div class="card mb-4">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0">
+                        <i class="fas fa-file-alt me-2"></i>{{ document.title }}
+                    </h4>
+                </div>
+                <div class="card-body">
+                    <!-- Информация о документе -->
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <table class="table table-sm table-borderless">
+                                <tr>
+                                    <th width="40%">Номер документа:</th>
+                                    <td>
+                                        {% if document.doc_number %}
+                                            <span class="badge bg-secondary">{{ document.doc_number }}</span>
+                                        {% else %}
+                                            <span class="text-muted">Не указан</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <th>Тип:</th>
+                                    <td><span class="badge bg-info">{{ document.get_doc_type_display }}</span></td>
+                                </tr>
+                                <tr>
+                                    <th>Категория:</th>
+                                    <td>
+                                        {% if document.category %}
+                                            <span class="badge bg-secondary">{{ document.category.name }}</span>
+                                        {% else %}
+                                            <span class="text-muted">Не указана</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <th>Оборудование:</th>
+                                    <td>
+                                        {% if document.equipment %}
+                                            {{ document.equipment.name }}
+                                        {% else %}
+                                            <span class="text-muted">Не указано</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                            </table>
+                        </div>
+                        <div class="col-md-6">
+                            <table class="table table-sm table-borderless">
+                                <tr>
+                                    <th width="40%">Размер:</th>
+                                    <td>{{ document.get_file_size_display }}</td>
+                                </tr>
+                                <tr>
+                                    <th>Загружен:</th>
+                                    <td>{{ document.upload_date|date:"d.m.Y H:i" }}</td>
+                                </tr>
+                                <tr>
+                                    <th>Загрузил:</th>
+                                    <td>{{ document.uploaded_by.get_full_name|default:document.uploaded_by.username }}</td>
+                                </tr>
+                                <tr>
+                                    <th>Просмотров:</th>
+                                    <td>{{ document.open_count }}</td>
+                                </tr>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Путь к файлу -->
+                    <div class="alert alert-info mb-4">
+                        <i class="fas fa-info-circle me-2"></i>
+                        <strong>Путь к файлу:</strong><br>
+                        {% if document.external_path %}
+                            <code>{{ document.external_path }}</code>
+                            <span class="badge bg-warning ms-2">Внешний файл</span>
+                        {% elif document.file %}
+                            <code>{{ document.file.name }}</code>
+                            <span class="badge bg-success ms-2">Загруженный файл</span>
+                        {% else %}
+                            <span class="text-danger">Файл не найден</span>
+                        {% endif %}
+                    </div>
+
+                    <!-- Ключевые слова -->
+                    {% if document.keywords %}
+                        <div class="mb-4">
+                            <h6><i class="fas fa-tags me-2"></i>Ключевые слова</h6>
+                            <div class="d-flex flex-wrap gap-2">
+                                {% for keyword in document.keywords.split|slice:":10" %}
+                                    <span class="badge bg-light text-dark border">{{ keyword }}</span>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    {% endif %}
+
+                    <!-- Статус индексации -->
+                    <div class="mb-4">
+                        <h6><i class="fas fa-database me-2"></i>Статус AI индексации</h6>
+                        <div class="d-flex align-items-center gap-3">
+                            {% if document.is_indexed %}
+                                <span class="badge bg-success">
+                                    <i class="fas fa-check me-1"></i>Индексирован
+                                </span>
+                                <small class="text-muted">
+                                    {{ document.chunks_count }} фрагментов, 
+                                    обновлен {{ document.index_date|date:"d.m.Y H:i" }}
+                                </small>
+                            {% else %}
+                                <span class="badge bg-warning">
+                                    <i class="fas fa-sync me-1"></i>Не индексирован
+                                </span>
+                                {% if document.needs_reindex %}
+                                    <span class="badge bg-danger">Требует переиндексации</span>
+                                {% endif %}
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <!-- Кнопки действий -->
+                    <div class="d-flex gap-2 mt-4">
+                        {% if document.get_actual_path %}
+                            <a href="{% url 'documents:download' document.id %}" class="btn btn-primary">
+                                <i class="fas fa-download me-2"></i>Скачать
+                            </a>
+                        {% endif %}
+                        
+                        <a href="{% url 'documents:edit' document.id %}" class="btn btn-outline-secondary">
+                            <i class="fas fa-edit me-2"></i>Редактировать
+                        </a>
+                        
+                        <a href="{% url 'documents:delete' document.id %}" class="btn btn-outline-danger">
+                            <i class="fas fa-trash me-2"></i>Удалить
+                        </a>
+                        
+                        {% if not document.is_indexed or document.needs_reindex %}
+                            <button class="btn btn-outline-warning" onclick="startIndexing({{ document.id }})">
+                                <i class="fas fa-sync me-2"></i>Индексировать
+                            </button>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Текст документа (если есть) -->
+            {% if document.content %}
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0"><i class="fas fa-align-left me-2"></i>Текст документа</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="document-content" style="max-height: 500px; overflow-y: auto;">
+                            {{ document.content|linebreaks }}
+                        </div>
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+
+        <!-- Боковая панель -->
+        <div class="col-lg-4">
+            <!-- Статистика -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-chart-bar me-2"></i>Статистика</h5>
+                </div>
+                <div class="card-body">
+                    <div class="list-group list-group-flush">
+                        <div class="list-group-item d-flex justify-content-between align-items-center">
+                            <span>Последнее открытие</span>
+                            <span>
+                                {% if document.last_opened %}
+                                    {{ document.last_opened|date:"d.m.Y H:i" }}
+                                {% else %}
+                                    <span class="text-muted">Никогда</span>
+                                {% endif %}
+                            </span>
+                        </div>
+                        <div class="list-group-item d-flex justify-content-between align-items-center">
+                            <span>Последнее изменение файла</span>
+                            <span>
+                                {% if document.last_modified %}
+                                    {{ document.last_modified|date:"d.m.Y H:i" }}
+                                {% else %}
+                                    <span class="text-muted">Неизвестно</span>
+                                {% endif %}
+                            </span>
+                        </div>
+                        <div class="list-group-item d-flex justify-content-between align-items-center">
+                            <span>Хеш файла</span>
+                            <span class="font-monospace small">
+                                {{ document.file_hash|default:"Не вычислен"|truncatechars:12 }}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Быстрые действия -->
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-bolt me-2"></i>Быстрые действия</h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-grid gap-2">
+                        <a href="/admin/documents/document/{{ document.id }}/change/" class="btn btn-outline-primary">
+                            <i class="fas fa-cog me-2"></i>Администрирование
+                        </a>
+                        <button class="btn btn-outline-info" onclick="copyDocumentInfo()">
+                            <i class="fas fa-copy me-2"></i>Копировать информацию
+                        </button>
+                        <button class="btn btn-outline-secondary" onclick="showFileInfo()">
+                            <i class="fas fa-info-circle me-2"></i>Информация о файле
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function startIndexing(documentId) {
+    if (!confirm('Начать индексацию документа? Это может занять несколько минут.')) {
+        return;
+    }
+    
+    const btn = event.target;
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Индексация...';
+    
+    fetch(`/documents/${documentId}/index/`, {
+        method: 'POST',
+        headers: {
+            'X-CSRFToken': '{{ csrf_token }}',
+            'Content-Type': 'application/json'
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.status === 'success') {
+            alert(data.message + '\\nСоздано фрагментов: ' + data.result.chunks_created);
+            location.reload();
+        } else {
+            alert('Ошибка: ' + data.message);
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fas fa-sync me-2"></i>Индексировать';
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('Ошибка при отправке запроса');
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fas fa-sync me-2"></i>Индексировать';
+    });
+}
+
+function copyDocumentInfo() {
+    const info = `Документ: ${document.title}
+Номер: ${document.doc_number || 'Не указан'}
+Тип: ${document.get_doc_type_display}
+Категория: ${document.category?.name || 'Не указана'}
+Размер: ${document.get_file_size_display()}
+Путь: ${document.external_path || document.file?.name || 'Не указан'}`;
+    
+    navigator.clipboard.writeText(info)
+        .then(() => alert('Информация скопирована в буфер обмена'))
+        .catch(err => console.error('Ошибка копирования:', err));
+}
+
+function showFileInfo() {
+    const actualPath = '{{ document.get_actual_path|default:"" }}';
+    if (actualPath) {
+        alert(`Актуальный путь к файлу:\\n${actualPath}`);
+    } else {
+        alert('Файл не найден или путь не указан');
+    }
+}
+</script>
+{% endblock %}
+"@ | Out-File templates/documents/document_detail.html -Encoding UTF8

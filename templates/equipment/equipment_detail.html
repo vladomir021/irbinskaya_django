@@ -1,0 +1,491 @@
+{% extends "base.html" %}
+{% load static %}
+{% load humanize %}
+{% load bootstrap5 %}
+
+{% block title %}{{ equipment.name }} - Оборудование{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <!-- Шапка -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h1 class="h2 mb-0">
+                        <i class="fas fa-industry me-2"></i>{{ equipment.name }}
+                    </h1>
+                    <nav aria-label="breadcrumb" class="mt-2">
+                        <ol class="breadcrumb">
+                            <li class="breadcrumb-item"><a href="{% url 'dashboard' %}">Главная</a></li>
+                            <li class="breadcrumb-item"><a href="{% url 'equipment:list' %}">Оборудование</a></li>
+                            <li class="breadcrumb-item active">{{ equipment.name }}</li>
+                        </ol>
+                    </nav>
+                </div>
+                <div class="btn-group">
+                    <a href="{% url 'equipment:edit' equipment.pk %}" class="btn btn-outline-primary">
+                        <i class="fas fa-edit me-2"></i>Редактировать
+                    </a>
+                    <a href="{% url 'equipment:delete' equipment.pk %}" 
+                       class="btn btn-outline-danger"
+                       onclick="return confirm('Вы уверены, что хотите удалить это оборудование?');">
+                        <i class="fas fa-trash me-2"></i>Удалить
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Основная информация -->
+    <div class="row">
+        <!-- Левая колонка - основные данные -->
+        <div class="col-lg-8">
+            <!-- Карточка основной информации -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">
+                        <i class="fas fa-info-circle me-2"></i>Основная информация
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <table class="table table-borderless">
+                                <tr>
+                                    <th style="width: 40%">Инвентарный номер:</th>
+                                    <td>
+                                        {% if equipment.inventory_number %}
+                                        <span class="badge bg-light text-dark border">{{ equipment.inventory_number }}</span>
+                                        {% else %}
+                                        <span class="text-muted">Не указан</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <th>Серийный номер:</th>
+                                    <td>
+                                        {% if equipment.serial_number %}
+                                        {{ equipment.serial_number }}
+                                        {% else %}
+                                        <span class="text-muted">Не указан</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <th>Тип:</th>
+                                    <td>
+                                        {% if equipment.equipment_type %}
+                                        <span class="badge bg-secondary">{{ equipment.equipment_type.name }}</span>
+                                        {% else %}
+                                        <span class="text-muted">Не указан</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <th>Производитель:</th>
+                                    <td>{{ equipment.manufacturer|default:"Не указан" }}</td>
+                                </tr>
+                                <tr>
+                                    <th>Модель:</th>
+                                    <td>{{ equipment.model|default:"Не указан" }}</td>
+                                </tr>
+                            </table>
+                        </div>
+                        <div class="col-md-6">
+                            <table class="table table-borderless">
+                                <tr>
+                                    <th style="width: 40%">Статус:</th>
+                                    <td>
+                                        <span class="badge bg-{{ equipment.get_status_class }}">
+                                            {{ equipment.get_status_display }}
+                                        </span>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <th>КРУ:</th>
+                                    <td>
+                                        {% if equipment.bay %}
+                                        <span class="badge bg-info">КРУ-{{ equipment.bay }}</span>
+                                        {% else %}
+                                        <span class="text-muted">Не указано</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <th>Ячейка:</th>
+                                    <td>{{ equipment.cell|default:"Не указана" }}</td>
+                                </tr>
+                                <tr>
+                                    <th>Позиция:</th>
+                                    <td>{{ equipment.position|default:"Не указана" }}</td>
+                                </tr>
+                                <tr>
+                                    <th>Дата установки:</th>
+                                    <td>
+                                        {% if equipment.installation_date %}
+                                        {{ equipment.installation_date|date:"d.m.Y" }}
+                                        {% else %}
+                                        <span class="text-muted">Не указана</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                            </table>
+                        </div>
+                    </div>
+                    
+                    <!-- Статус ТО -->
+                    <div class="alert {% if needs_maintenance %}alert-warning{% else %}alert-success{% endif %} mt-3">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <i class="fas fa-tools me-2"></i>
+                                {% if equipment.last_maintenance %}
+                                Последнее ТО: <strong>{{ equipment.last_maintenance|date:"d.m.Y" }}</strong>
+                                {% else %}
+                                ТО не проводилось
+                                {% endif %}
+                            </div>
+                            <div>
+                                {% if equipment.next_maintenance %}
+                                Следующее ТО: <strong>{{ equipment.next_maintenance|date:"d.m.Y" }}</strong>
+                                {% if needs_maintenance %}
+                                <span class="badge bg-danger ms-2">ТРЕБУЕТСЯ!</span>
+                                {% endif %}
+                                {% endif %}
+                            </div>
+                            <button class="btn btn-sm btn-outline-primary" 
+                                    data-bs-toggle="modal" 
+                                    data-bs-target="#maintenanceModal">
+                                <i class="fas fa-calendar-plus me-1"></i>Обновить ТО
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Параметры -->
+            {% if important_parameters.exists or other_parameters.exists %}
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">
+                        <i class="fas fa-sliders-h me-2"></i>Параметры оборудования
+                    </h5>
+                </div>
+                <div class="card-body">
+                    {% if important_parameters.exists %}
+                    <h6 class="mb-3 text-primary">
+                        <i class="fas fa-star me-1"></i>Критические параметры
+                    </h6>
+                    <div class="row mb-4">
+                        {% for param in important_parameters %}
+                        <div class="col-md-6 mb-3">
+                            <div class="card border-primary">
+                                <div class="card-body">
+                                    <h6 class="card-title">
+                                        {{ param.name }}
+                                        {% if param.unit %}
+                                        <small class="text-muted">({{ param.unit }})</small>
+                                        {% endif %}
+                                    </h6>
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <span class="h4 mb-0">{{ param.value }}</span>
+                                        {% if param.min_value and param.max_value %}
+                                        <div class="small">
+                                            Диапазон: {{ param.min_value }} - {{ param.max_value }}
+                                        </div>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+
+                    {% if other_parameters.exists %}
+                    <h6 class="mb-3 text-secondary">Остальные параметры</h6>
+                    <div class="row">
+                        {% for param in other_parameters %}
+                        <div class="col-md-4 mb-3">
+                            <div class="card">
+                                <div class="card-body">
+                                    <h6 class="card-title small">{{ param.name }}</h6>
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <span class="h5 mb-0">{{ param.value }}</span>
+                                        {% if param.unit %}
+                                        <small class="text-muted">{{ param.unit }}</small>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- История ТО -->
+            {% if maintenance_records %}
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">
+                        <i class="fas fa-history me-2"></i>История технического обслуживания
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Дата</th>
+                                    <th>Тип ТО</th>
+                                    <th>Выполнил</th>
+                                    <th>Описание</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for record in maintenance_records %}
+                                <tr>
+                                    <td>{{ record.date|date:"d.m.Y" }}</td>
+                                    <td>
+                                        <span class="badge bg-info">
+                                            {{ record.get_maintenance_type_display }}
+                                        </span>
+                                    </td>
+                                    <td>{{ record.performed_by }}</td>
+                                    <td>{{ record.description|truncatechars:100 }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Правая колонка - связанные данные -->
+        <div class="col-lg-4">
+            <!-- Документы -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">
+                        <i class="fas fa-file-alt me-2"></i>Документы
+                        <span class="badge bg-primary rounded-pill ms-2">{{ documents|length }}</span>
+                    </h5>
+                </div>
+                <div class="card-body">
+                    {% if documents %}
+                    <div class="list-group list-group-flush">
+                        {% for doc in documents %}
+                        <a href="{% url 'documents:detail' doc.pk %}" 
+                           class="list-group-item list-group-item-action border-0 py-2">
+                            <div class="d-flex w-100 justify-content-between align-items-center">
+                                <div class="me-3">
+                                    <i class="fas fa-file-{{ doc.get_file_icon }} text-primary"></i>
+                                </div>
+                                <div class="flex-grow-1">
+                                    <h6 class="mb-1">{{ doc.title|truncatechars:40 }}</h6>
+                                    <small class="text-muted">
+                                        {{ doc.get_doc_type_display }}
+                                        {% if doc.doc_number %}• {{ doc.doc_number }}{% endif %}
+                                    </small>
+                                </div>
+                                <div>
+                                    <small class="text-muted">
+                                        {{ doc.upload_date|date:"d.m.Y" }}
+                                    </small>
+                                </div>
+                            </div>
+                        </a>
+                        {% endfor %}
+                    </div>
+                    <div class="text-center mt-3">
+                        <a href="{% url 'documents:create' %}?equipment={{ equipment.pk }}" 
+                           class="btn btn-outline-primary btn-sm">
+                            <i class="fas fa-plus me-1"></i>Добавить документ
+                        </a>
+                    </div>
+                    {% else %}
+                    <div class="text-center py-4">
+                        <i class="fas fa-file-alt fa-3x text-muted mb-3"></i>
+                        <p class="text-muted mb-3">Нет прикрепленных документов</p>
+                        <a href="{% url 'documents:create' %}?equipment={{ equipment.pk }}" 
+                           class="btn btn-outline-primary">
+                            <i class="fas fa-plus me-1"></i>Добавить документ
+                        </a>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Дополнительная информация -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">
+                        <i class="fas fa-cogs me-2"></i>Дополнительно
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <table class="table table-borderless small">
+                        <tr>
+                            <th>Создано:</th>
+                            <td>
+                                {% if equipment.created_by %}
+                                {{ equipment.created_by.get_full_name|default:equipment.created_by.username }}
+                                {% else %}
+                                <span class="text-muted">Не указано</span>
+                                {% endif %}
+                                <br>
+                                <small class="text-muted">{{ equipment.created_at|date:"d.m.Y H:i" }}</small>
+                            </td>
+                        </tr>
+                        <tr>
+                            <th>Обновлено:</th>
+                            <td>
+                                {% if equipment.updated_by %}
+                                {{ equipment.updated_by.get_full_name|default:equipment.updated_by.username }}
+                                {% else %}
+                                <span class="text-muted">Не указано</span>
+                                {% endif %}
+                                <br>
+                                <small class="text-muted">{{ equipment.updated_at|date:"d.m.Y H:i" }}</small>
+                            </td>
+                        </tr>
+                        {% if equipment.backup_equipment %}
+                        <tr>
+                            <th>Резервное оборудование:</th>
+                            <td>
+                                <a href="{% url 'equipment:detail' equipment.backup_equipment.pk %}">
+                                    {{ equipment.backup_equipment.name }}
+                                </a>
+                            </td>
+                        </tr>
+                        {% endif %}
+                        <tr>
+                            <th>Описание:</th>
+                            <td>{{ equipment.description|default:"Нет описания"|linebreaksbr }}</td>
+                        </tr>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Быстрые действия -->
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">
+                        <i class="fas fa-bolt me-2"></i>Быстрые действия
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-grid gap-2">
+                        <button class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#maintenanceModal">
+                            <i class="fas fa-tools me-2"></i>Добавить запись ТО
+                        </button>
+                        <a href="{% url 'documents:create' %}?equipment={{ equipment.pk }}" 
+                           class="btn btn-outline-success">
+                            <i class="fas fa-file-upload me-2"></i>Загрузить документ
+                        </a>
+                        <a href="{% url 'equipment:edit' equipment.pk %}" class="btn btn-outline-secondary">
+                            <i class="fas fa-edit me-2"></i>Редактировать оборудование
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Модальное окно обновления ТО -->
+<div class="modal fade" id="maintenanceModal" tabindex="-1" aria-labelledby="maintenanceModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="maintenanceModalLabel">
+                    <i class="fas fa-tools me-2"></i>Обновить ТО
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form method="post" action="{% url 'equipment:update_maintenance' equipment.pk %}" id="maintenanceForm">
+                {% csrf_token %}
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="maintenanceDate" class="form-label">Дата ТО *</label>
+                        <input type="date" class="form-control" id="maintenanceDate" name="date" required
+                               value="{% now 'Y-m-d' %}">
+                        <div class="form-text">Укажите дату проведения технического обслуживания</div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Статус после ТО</label>
+                        <div>
+                            {% for status_code, status_name in equipment.STATUS_CHOICES %}
+                            {% if status_code != 'decommissioned' %}
+                            <div class="form-check form-check-inline">
+                                <input class="form-check-input" type="radio" name="status_after" 
+                                       id="status_{{ status_code }}" value="{{ status_code }}"
+                                       {% if equipment.status == status_code %}checked{% endif %}>
+                                <label class="form-check-label" for="status_{{ status_code }}">
+                                    <span class="badge bg-{{ equipment.get_status_class }}">{{ status_name }}</span>
+                                </label>
+                            </div>
+                            {% endif %}
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                    <button type="submit" class="btn btn-primary">Сохранить</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Форма обновления ТО
+    const maintenanceForm = document.getElementById('maintenanceForm');
+    if (maintenanceForm) {
+        maintenanceForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const formData = new FormData(this);
+            
+            fetch(this.action, {
+                method: 'POST',
+                body: formData,
+                headers: {
+                    'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    showToast('success', data.message);
+                    setTimeout(() => {
+                        location.reload();
+                    }, 1500);
+                } else {
+                    showToast('error', data.message || 'Ошибка при обновлении ТО');
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                showToast('error', 'Ошибка соединения');
+            });
+        });
+    }
+    
+    // Функция для показа уведомлений
+    function showToast(type, message) {
+        // Простая реализация через alert (можно заменить на toast библиотеку)
+        alert(message);
+    }
+});
+</script>
+{% endblock %}

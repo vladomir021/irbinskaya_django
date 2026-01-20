@@ -1,0 +1,582 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}AI Помощник - Цифровая платформа{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="row">
+        <!-- Левая панель - история диалогов -->
+        <div class="col-lg-3 mb-4">
+            <div class="card h-100">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-comments me-2"></i>Диалоги
+                    </h5>
+                </div>
+                <div class="card-body p-0">
+                    <!-- Кнопка нового диалога -->
+                    <div class="p-3 border-bottom">
+                        <button class="btn btn-success w-100" onclick="startNewConversation()">
+                            <i class="fas fa-plus me-2"></i>Новый диалог
+                        </button>
+                    </div>
+                    
+                    <!-- Список диалогов -->
+                    <div id="conversationsList" class="list-group list-group-flush" style="max-height: 500px; overflow-y: auto;">
+                        {% for conversation in conversations %}
+                            <a href="#" class="list-group-item list-group-item-action conversation-item {% if forloop.first %}active{% endif %}" 
+                               data-conversation-id="{{ conversation.id }}">
+                                <div class="d-flex w-100 justify-content-between">
+                                    <h6 class="mb-1">{{ conversation.title|default:"Без названия" }}</h6>
+                                    <small>{{ conversation.updated_at|date:"H:i" }}</small>
+                                </div>
+                                <p class="mb-1 small text-muted">
+                                    {% with last_message=conversation.messages.last %}
+                                        {% if last_message %}
+                                            {{ last_message.content|truncatechars:50 }}
+                                        {% else %}
+                                            Нет сообщений
+                                        {% endif %}
+                                    {% endwith %}
+                                </p>
+                                <small>
+                                    <i class="fas fa-message"></i> {{ conversation.message_count }}
+                                    <i class="fas fa-brain ms-2"></i> {{ conversation.token_count|default:0 }}
+                                </small>
+                            </a>
+                        {% empty %}
+                            <div class="p-3 text-center text-muted">
+                                <i class="fas fa-inbox fa-2x mb-2"></i>
+                                <p>Диалогов пока нет</p>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                <div class="card-footer bg-light">
+                    <small class="text-muted">
+                        <i class="fas fa-info-circle me-1"></i>
+                        Всего запросов: {{ total_queries }}, успешных: {{ successful_queries }}
+                    </small>
+                </div>
+            </div>
+        </div>
+
+        <!-- Основная панель - чат -->
+        <div class="col-lg-9">
+            <div class="card h-100">
+                <div class="card-header bg-dark text-white">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h5 class="mb-0">
+                                <i class="fas fa-robot me-2"></i>AI Помощник
+                            </h5>
+                            <small id="conversationTitle" class="text-light">
+                                {% if conversations.first %}
+                                    {{ conversations.first.title|default:"Без названия" }}
+                                {% else %}
+                                    Новый диалог
+                                {% endif %}
+                            </small>
+                        </div>
+                        <div class="btn-group">
+                            <button class="btn btn-outline-light btn-sm" onclick="toggleRagMode()" id="ragToggle">
+                                <i class="fas fa-database me-1"></i>RAG: <span id="ragStatus">Вкл</span>
+                            </button>
+                            <button class="btn btn-outline-light btn-sm" onclick="clearChat()">
+                                <i class="fas fa-trash me-1"></i>Очистить
+                            </button>
+                            <button class="btn btn-outline-light btn-sm" onclick="exportChat()">
+                                <i class="fas fa-download me-1"></i>Экспорт
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Область сообщений -->
+                <div class="card-body p-0">
+                    <div id="chatMessages" class="p-3" style="height: 500px; overflow-y: auto;">
+                        <!-- Сообщения будут загружаться здесь -->
+                        <div class="text-center text-muted py-5" id="loadingMessages">
+                            <i class="fas fa-spinner fa-spin fa-2x mb-3"></i>
+                            <p>Загрузка сообщений...</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Панель ввода -->
+                <div class="card-footer">
+                    <div class="input-group">
+                        <textarea id="questionInput" class="form-control" 
+                                  placeholder="Задайте вопрос AI помощнику..." 
+                                  rows="2" style="resize: none;"></textarea>
+                        <button class="btn btn-primary" onclick="sendQuestion()" id="sendButton">
+                            <i class="fas fa-paper-plane"></i>
+                        </button>
+                    </div>
+                    
+                    <!-- Быстрые вопросы -->
+                    <div class="mt-2">
+                        <small class="text-muted d-block mb-1">Быстрые вопросы:</small>
+                        <div class="d-flex flex-wrap gap-1">
+                            <button class="btn btn-sm btn-outline-secondary quick-question" 
+                                    onclick="setQuickQuestion(this, 'Какие документы есть по безопасности?')">
+                                📄 Документы по безопасности
+                            </button>
+                            <button class="btn btn-sm btn-outline-secondary quick-question" 
+                                    onclick="setQuickQuestion(this, 'Найди инструкции по эксплуатации оборудования')">
+                                🔧 Инструкции по эксплуатации
+                            </button>
+                            <button class="btn btn-sm btn-outline-secondary quick-question" 
+                                    onclick="setQuickQuestion(this, 'Какие протоколы испытаний есть?')">
+                                📋 Протоколы испытаний
+                            </button>
+                            <button class="btn btn-sm btn-outline-secondary quick-question" 
+                                    onclick="setQuickQuestion(this, 'Помоги составить отчет')">
+                                📊 Помощь с отчетом
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- Статус -->
+                    <div class="mt-2 d-flex justify-content-between">
+                        <small id="aiStatus" class="text-muted">
+                            <i class="fas fa-circle text-success me-1"></i>AI готов к работе
+                        </small>
+                        <small id="tokenCounter" class="text-muted">
+                            Токены: <span id="tokenCount">0</span>
+                        </small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Модальное окно для нового диалога -->
+<div class="modal fade" id="newConversationModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Новый диалог</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label for="conversationTitleInput" class="form-label">Название диалога (необязательно)</label>
+                    <input type="text" class="form-control" id="conversationTitleInput" 
+                           placeholder="Например: Обсуждение техдокументации">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                                <button type="button" class="btn btn-primary" onclick="createNewConversation()">Создать</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .message-user {
+        background-color: #e3f2fd;
+        border-radius: 15px 15px 5px 15px;
+        padding: 10px 15px;
+        margin: 5px 0;
+        max-width: 80%;
+        margin-left: auto;
+    }
+    
+    .message-assistant {
+        background-color: #f5f5f5;
+        border-radius: 15px 15px 15px 5px;
+        padding: 10px 15px;
+        margin: 5px 0;
+        max-width: 80%;
+    }
+    
+    .message-system {
+        background-color: #fff3cd;
+        border-radius: 10px;
+        padding: 8px 12px;
+        margin: 10px 0;
+        font-size: 0.9em;
+        text-align: center;
+    }
+    
+    .conversation-item:hover {
+        background-color: #f8f9fa;
+    }
+    
+    .conversation-item.active {
+        background-color: #0d6efd;
+        color: white;
+    }
+    
+    .quick-question {
+        font-size: 0.8em;
+        padding: 2px 8px;
+    }
+    
+    /* Анимация печатания */
+    .typing-indicator {
+        display: inline-block;
+        padding: 10px 15px;
+        background-color: #f5f5f5;
+        border-radius: 15px 15px 15px 5px;
+    }
+    
+    .typing-indicator span {
+        height: 8px;
+        width: 8px;
+        background: #6c757d;
+        border-radius: 50%;
+        display: inline-block;
+        margin: 0 1px;
+        animation: typing 1s infinite ease-in-out;
+    }
+    
+    .typing-indicator span:nth-child(1) { animation-delay: 0.2s; }
+    .typing-indicator span:nth-child(2) { animation-delay: 0.4s; }
+    .typing-indicator span:nth-child(3) { animation-delay: 0.6s; }
+    
+    @keyframes typing {
+        0%, 100% { transform: translateY(0); }
+        50% { transform: translateY(-5px); }
+    }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Текущий диалог
+let currentConversationId = {% if conversations.first %}{{ conversations.first.id }}{% else %}null{% endif %};
+let ragEnabled = true;
+let isProcessing = false;
+
+// Загружаем сообщения при загрузке страницы
+document.addEventListener('DOMContentLoaded', function() {
+    if (currentConversationId) {
+        loadConversation(currentConversationId);
+    }
+    
+    // Фокус на поле ввода
+    document.getElementById('questionInput').focus();
+    
+    // Обработка Enter для отправки (Shift+Enter для новой строки)
+    document.getElementById('questionInput').addEventListener('keydown', function(e) {
+        if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            sendQuestion();
+        }
+    });
+});
+
+// Загрузить диалог
+function loadConversation(conversationId) {
+    const messagesContainer = document.getElementById('chatMessages');
+    messagesContainer.innerHTML = '<div class="text-center text-muted py-5" id="loadingMessages">' +
+                                 '<i class="fas fa-spinner fa-spin fa-2x mb-3"></i><p>Загрузка сообщений...</p></div>';
+    
+    fetch(`/ai/api/conversation/${conversationId}/`)
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                currentConversationId = conversationId;
+                document.getElementById('conversationTitle').textContent = data.conversation.title || 'Без названия';
+                displayMessages(data.messages);
+                
+                // Обновляем активный элемент в списке
+                document.querySelectorAll('.conversation-item').forEach(item => {
+                    item.classList.remove('active');
+                    if (item.dataset.conversationId == conversationId) {
+                        item.classList.add('active');
+                    }
+                });
+            }
+        })
+        .catch(error => {
+            console.error('Error loading conversation:', error);
+            showError('Ошибка загрузки диалога');
+        });
+}
+
+// Отобразить сообщения
+function displayMessages(messages) {
+    const messagesContainer = document.getElementById('chatMessages');
+    messagesContainer.innerHTML = '';
+    
+    if (messages.length === 0) {
+        messagesContainer.innerHTML = `
+            <div class="text-center text-muted py-5">
+                <i class="fas fa-comments fa-3x mb-3"></i>
+                <h5>Диалог пуст</h5>
+                <p>Задайте первый вопрос AI помощнику</p>
+            </div>`;
+        return;
+    }
+    
+    messages.forEach(message => {
+        const messageDiv = document.createElement('div');
+        
+        if (message.role === 'system') {
+            messageDiv.className = 'message-system';
+            messageDiv.innerHTML = `<small><i class="fas fa-info-circle me-1"></i>${message.content}</small>`;
+        } else if (message.role === 'user') {
+            messageDiv.className = 'message-user';
+            messageDiv.innerHTML = `<strong>Вы:</strong><br>${message.content}`;
+        } else {
+            messageDiv.className = 'message-assistant';
+            messageDiv.innerHTML = `<strong>AI:</strong><br>${message.content}`;
+        }
+        
+        messagesContainer.appendChild(messageDiv);
+    });
+    
+    // Прокручиваем вниз
+    messagesContainer.scrollTop = messagesContainer.scrollHeight;
+}
+
+// Отправить вопрос
+function sendQuestion() {
+    const questionInput = document.getElementById('questionInput');
+    const question = questionInput.value.trim();
+    
+    if (!question) {
+        alert('Пожалуйста, введите вопрос');
+        return;
+    }
+    
+    if (isProcessing) {
+        alert('Пожалуйста, дождитесь ответа на предыдущий вопрос');
+        return;
+    }
+    
+    isProcessing = true;
+    const sendButton = document.getElementById('sendButton');
+    sendButton.disabled = true;
+    
+    // Показываем вопрос пользователя
+    addMessageToChat('user', question);
+    
+    // Очищаем поле ввода
+    questionInput.value = '';
+    
+    // Показываем индикатор печатания
+    showTypingIndicator();
+    
+    // Отправляем запрос
+    fetch('/ai/api/ask/', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': '{{ csrf_token }}'
+        },
+        body: JSON.stringify({
+            question: question,
+            conversation_id: currentConversationId,
+            use_rag: ragEnabled
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        removeTypingIndicator();
+        
+        if (data.success) {
+            // Обновляем текущий диалог если создался новый
+            if (data.conversation_id && !currentConversationId) {
+                currentConversationId = data.conversation_id;
+                loadConversation(currentConversationId);
+            } else {
+                // Показываем ответ
+                addMessageToChat('assistant', data.answer);
+                
+                // Обновляем статистику
+                updateTokenCount(data.tokens_used || 0);
+                
+                // Если есть RAG контекст, показываем источники
+                if (data.rag_context && data.rag_context.documents && data.rag_context.documents.length > 0) {
+                    showSources(data.rag_context.documents);
+                }
+            }
+        } else {
+            addMessageToChat('assistant', `Ошибка: ${data.error}`);
+        }
+    })
+    .catch(error => {
+        removeTypingIndicator();
+        addMessageToChat('assistant', `Ошибка соединения: ${error.message}`);
+    })
+    .finally(() => {
+        isProcessing = false;
+        sendButton.disabled = false;
+        questionInput.focus();
+    });
+}
+
+// Добавить сообщение в чат
+function addMessageToChat(role, content) {
+    const messagesContainer = document.getElementById('chatMessages');
+    const messageDiv = document.createElement('div');
+    
+    if (role === 'user') {
+        messageDiv.className = 'message-user';
+        messageDiv.innerHTML = `<strong>Вы:</strong><br>${content}`;
+    } else {
+        messageDiv.className = 'message-assistant';
+        messageDiv.innerHTML = `<strong>AI:</strong><br>${content}`;
+    }
+    
+    messagesContainer.appendChild(messageDiv);
+    messagesContainer.scrollTop = messagesContainer.scrollHeight;
+}
+
+// Показать индикатор печатания
+function showTypingIndicator() {
+    const messagesContainer = document.getElementById('chatMessages');
+    const typingDiv = document.createElement('div');
+    typingDiv.className = 'typing-indicator';
+    typingDiv.id = 'typingIndicator';
+    typingDiv.innerHTML = '<span></span><span></span><span></span>';
+    
+    messagesContainer.appendChild(typingDiv);
+    messagesContainer.scrollTop = messagesContainer.scrollHeight;
+}
+
+// Убрать индикатор печатания
+function removeTypingIndicator() {
+    const typingIndicator = document.getElementById('typingIndicator');
+    if (typingIndicator) {
+        typingIndicator.remove();
+    }
+}
+
+// Показать источники
+function showSources(documents) {
+    const messagesContainer = document.getElementById('chatMessages');
+    const sourcesDiv = document.createElement('div');
+    sourcesDiv.className = 'message-system';
+    
+    let sourcesHTML = '<small><i class="fas fa-database me-1"></i>Использованы документы: ';
+    documents.forEach((doc, index) => {
+        sourcesHTML += `<a href="/documents/${doc.id}/" target="_blank">${doc.title}</a>`;
+        if (index < documents.length - 1) {
+            sourcesHTML += ', ';
+        }
+    });
+    sourcesHTML += '</small>';
+    
+    sourcesDiv.innerHTML = sourcesHTML;
+    messagesContainer.appendChild(sourcesDiv);
+    messagesContainer.scrollTop = messagesContainer.scrollHeight;
+}
+
+// Обновить счетчик токенов
+function updateTokenCount(tokens) {
+    const tokenCountElement = document.getElementById('tokenCount');
+    const currentCount = parseInt(tokenCountElement.textContent) || 0;
+    tokenCountElement.textContent = currentCount + tokens;
+}
+
+// Переключить режим RAG
+function toggleRagMode() {
+    ragEnabled = !ragEnabled;
+    document.getElementById('ragStatus').textContent = ragEnabled ? 'Вкл' : 'Выкл';
+    
+    const ragToggle = document.getElementById('ragToggle');
+    if (ragEnabled) {
+        ragToggle.classList.remove('btn-outline-warning');
+        ragToggle.classList.add('btn-outline-light');
+    } else {
+        ragToggle.classList.remove('btn-outline-light');
+        ragToggle.classList.add('btn-outline-warning');
+    }
+}
+
+// Очистить чат
+function clearChat() {
+    if (confirm('Очистить текущий диалог? История сообщений будет удалена.')) {
+        const messagesContainer = document.getElementById('chatMessages');
+        messagesContainer.innerHTML = `
+            <div class="text-center text-muted py-5">
+                <i class="fas fa-comments fa-3x mb-3"></i>
+                <h5>Диалог очищен</h5>
+                <p>Задайте новый вопрос AI помощнику</p>
+            </div>`;
+        document.getElementById('tokenCount').textContent = '0';
+    }
+}
+
+// Экспорт чата
+function exportChat() {
+    alert('Функция экспорта будет реализована в ближайшее время');
+}
+
+// Быстрый вопрос
+function setQuickQuestion(button, question) {
+    document.getElementById('questionInput').value = question;
+    document.getElementById('questionInput').focus();
+    
+    // Подсветка кнопки
+    document.querySelectorAll('.quick-question').forEach(btn => {
+        btn.classList.remove('btn-primary');
+        btn.classList.add('btn-outline-secondary');
+    });
+    button.classList.remove('btn-outline-secondary');
+    button.classList.add('btn-primary');
+    
+    setTimeout(() => {
+        button.classList.remove('btn-primary');
+        button.classList.add('btn-outline-secondary');
+    }, 2000);
+}
+
+// Новый диалог
+function startNewConversation() {
+    const modal = new bootstrap.Modal(document.getElementById('newConversationModal'));
+    modal.show();
+}
+
+// Создать новый диалог
+function createNewConversation() {
+    const titleInput = document.getElementById('conversationTitleInput');
+    const title = titleInput.value.trim();
+    
+    fetch('/ai/api/conversation/start/', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': '{{ csrf_token }}'
+        },
+        body: JSON.stringify({
+            title: title
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            // Закрываем модальное окно
+            bootstrap.Modal.getInstance(document.getElementById('newConversationModal')).hide();
+            
+            // Обновляем список диалогов
+            location.reload();
+        } else {
+            alert('Ошибка создания диалога: ' + data.error);
+        }
+    })
+    .catch(error => {
+        alert('Ошибка создания диалога: ' + error.message);
+    });
+}
+
+// Показать ошибку
+function showError(message) {
+    const messagesContainer = document.getElementById('chatMessages');
+    const errorDiv = document.createElement('div');
+    errorDiv.className = 'message-system';
+    errorDiv.innerHTML = `<small class="text-danger"><i class="fas fa-exclamation-circle me-1"></i>${message}</small>`;
+    messagesContainer.appendChild(errorDiv);
+}
+</script>
+{% endblock %}
